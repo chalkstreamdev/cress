@@ -509,8 +509,9 @@ def test_extra_yaml_value_converts(tmp_path: Path, frontmatter: str, expected: o
         "score: {2026-11-09: x}\n",
         "score: &a [1, *a]\n",
         # Loads through PyYAML, which builds nested values without recursion
-        # (extra-fields spec § 2).
-        "score: " + "[" * 1200 + "1" + "]" * 1200 + "\n",
+        # (extra-fields spec § 2). 999 is the deepest level PyYAML 6.0.4's
+        # libyaml accepts, and still deeper than the converter can recurse.
+        "score: " + "[" * 999 + "1" + "]" * 999 + "\n",
     ],
     ids=["nan", "inf", "binary", "set", "omap", "int-key", "date-key", "self-anchor", "deep"],
 )
