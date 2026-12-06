@@ -423,3 +423,20 @@ def test_hero_image_absolute_url_passes_through(tmp_path: Path) -> None:
     html = (target / "out" / "ext" / "index.html").read_text(encoding="utf-8")
     # The literal external URL survives; no hashing, no assets dir entry for it.
     assert "https://cdn.example.com/hero.png" in html
+
+
+def test_smart_typography_feature_reaches_the_post_body(tmp_path: Path) -> None:
+    vault, target = _set_up_fixture(
+        tmp_path,
+        extra_posts={
+            "quotes.md": (
+                '---\ntitle: XG\'s quotes\nslug: quotes\ndate: 2026-04-20\n---\n"Hi" -- `a--b`\n'
+            )
+        },
+    )
+    config_path = target / ".cress" / "config.yaml"
+    config_path.write_text(_MIN_CONFIG + "features:\n  smart_typography: true\n", encoding="utf-8")
+    cress(vault, target).build()
+    html = (target / "out" / "quotes" / "index.html").read_text(encoding="utf-8")
+    assert "“Hi” – <code>a--b</code>" in html
+    assert "<h1>XG’s quotes</h1>" in html

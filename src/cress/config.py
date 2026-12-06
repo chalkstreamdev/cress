@@ -45,6 +45,9 @@ class FeaturesConfig:
     sitemap: bool = True
     syntax_highlighting: bool = True
     json_ld: bool = False
+    # Curly quotes, dashes and ellipses in post text and in the
+    # ``smart_typography`` template filter (cress.typography).
+    smart_typography: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,6 +188,9 @@ def load_site_config(target: Path, config_path: Path | None = None) -> SiteConfi
             features_raw.get("syntax_highlighting", True), "features.syntax_highlighting"
         ),
         json_ld=_as_bool(features_raw.get("json_ld", False), "features.json_ld"),
+        smart_typography=_as_bool(
+            features_raw.get("smart_typography", False), "features.smart_typography"
+        ),
     )
 
     git_raw = raw.get("git", {})

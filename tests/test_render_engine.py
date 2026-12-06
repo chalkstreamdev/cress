@@ -126,3 +126,26 @@ def test_template_filter_isolated_per_engine(site_config: SiteConfig) -> None:
     engine_without = build_engine(site_config, registry_without)
     with pytest.raises(TemplateSyntaxError):
         engine_without.from_string("{{ s|shout }}").render(Context({"s": "hi"}))
+
+
+def test_smart_typography_filter_curls_text_when_feature_is_on(site_config: SiteConfig) -> None:
+    from dataclasses import replace
+
+    from django.template import Context
+
+    from cress.config import FeaturesConfig
+
+    config = replace(site_config, features=FeaturesConfig(smart_typography=True))
+    engine = build_engine(config, PluginRegistry())
+    rendered = engine.from_string("{{ s|smart_typography }}").render(
+        Context({"s": 'XG\'s "engine"'})
+    )
+    assert rendered == "XG’s “engine”"
+
+
+def test_smart_typography_filter_leaves_text_when_feature_is_off(site_config: SiteConfig) -> None:
+    from django.template import Context
+
+    engine = build_engine(site_config, PluginRegistry())
+    rendered = engine.from_string("{{ s|smart_typography }}").render(Context({"s": "XG's -- x"}))
+    assert rendered == "XG&#x27;s -- x"

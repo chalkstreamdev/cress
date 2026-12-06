@@ -212,6 +212,7 @@ class cress:  # noqa: N801 — spec fixes the class name as lowercase
         render_ctx = RenderContext(
             shortcode_names=shortcode_registry.names(),
             pygments_style=self.config.pygments_style,
+            smart_typography=self.config.features.smart_typography,
         )
         posts_with_html: list[tuple[Post, str]] = []
         for post in filtered:

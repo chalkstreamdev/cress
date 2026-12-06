@@ -1,9 +1,9 @@
 {% spaceless %}
-<meta name="description" content="{{ page.summary|default:site.description }}">
+<meta name="description" content="{{ page.summary|default:site.description|smart_typography }}">
 <link rel="canonical" href="{{ canonical_url }}">
-<meta property="og:title" content="{{ page.title|default:site.title }}">
+<meta property="og:title" content="{{ page.title|default:site.title|smart_typography }}">
 <meta property="og:site_name" content="{{ site.name|default:site.title }}">
-<meta property="og:description" content="{{ page.summary|default:site.description }}">
+<meta property="og:description" content="{{ page.summary|default:site.description|smart_typography }}">
 <meta property="og:url" content="{{ canonical_url }}">
 <meta property="og:type" content="{% if page %}article{% else %}website{% endif %}">
 <meta property="og:locale" content="{{ site.locale }}">
@@ -14,6 +14,6 @@
 {% if page %}{% for tag in page.tags %}<meta property="article:tag" content="{{ tag }}">
 {% endfor %}{% endif %}
 {% if features.json_ld and page %}<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"{{ page.title }}","datePublished":"{{ page.date|date:'c' }}","author":{"@type":"Person","name":"{{ page.author }}"}}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"{{ page.title|smart_typography }}","datePublished":"{{ page.date|date:'c' }}","author":{"@type":"Person","name":"{{ page.author }}"}}
 </script>{% endif %}
 {% endspaceless %}

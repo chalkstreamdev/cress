@@ -239,6 +239,7 @@ features:
   sitemap: true
   syntax_highlighting: true
   json_ld: false
+  smart_typography: false             # true → curly quotes, dashes, ellipses (see below)
 
 pygments_style: "default"
 
@@ -460,6 +461,26 @@ Dates must be ISO 8601. `date` is required in blog mode but optional under [`sta
 - **Shortcodes:** fenced `` ```name …``` `` blocks dispatch to Python plugins or YAML-rendered Django templates (see `docs/plugins.md`).
 - **Heading anchors:** every `<h1..6>` gets a stable `id` slugified from its text.
 - **Syntax highlighting:** fenced `` ```python `` renders via pygments and ships a CSS file under `<assets_dir>/pygments-<style>.css`.
+- **Smart typography** (`features.smart_typography: true`, off by default): see below.
+
+### Smart typography
+
+With `features.smart_typography: true`, cress changes these characters in the text of a post:
+
+| The author types | The page shows |
+|---|---|
+| `"quote"` | “quote” |
+| `XG's`, `'quote'`, `the '90s` | XG’s, ‘quote’, the ’90s |
+| `---` | — (em dash) |
+| `--` | – (en dash) |
+| `...` | … |
+
+- **What it skips:** code spans, code blocks, raw HTML, URLs and shortcodes keep their characters. Put text that must keep its hyphens or quotes, such as an ID, in backticks.
+- **Quote direction:** a quote opens at the start of a block, after white space, an opening bracket, a dash or an opening quote. It closes everywhere else. So a quote around emphasis, a link or a code span turns the right way.
+- **Heading anchors do not change.** cress builds each anchor from the heading's text before the change, so links to `#anchors` still work when a site turns the feature on.
+- **Titles and summaries come from front matter, not from the post's text.** Templates change them with the `smart_typography` filter: `{{ page.title|smart_typography }}`. The default templates use it on titles and summaries. The filter changes nothing while the feature is off, so a template can always use it. It returns HTML that is marked safe unchanged.
+- **The RSS feed and the sitemap** keep the straight characters.
+- **The rules are simple, as in SmartyPants.** A quote after a letter always closes. A backslash escape such as `\"` does not keep a straight quote.
 
 ## Publishing
 

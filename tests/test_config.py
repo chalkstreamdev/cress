@@ -489,3 +489,23 @@ def test_index_config_invalid_raises(tmp_path: Path, body: str, message: str) ->
     with pytest.raises(ConfigError) as exc:
         load_site_config(tmp_path)
     assert message in str(exc.value)
+
+
+def test_smart_typography_defaults_to_off(tmp_path: Path) -> None:
+    config = _load_with_features(tmp_path, "")
+    assert config.features.smart_typography is False
+
+
+def test_smart_typography_parsed_when_on(tmp_path: Path) -> None:
+    config = _load_with_features(tmp_path, "  smart_typography: true\n")
+    assert config.features.smart_typography is True
+
+
+def test_smart_typography_rejects_a_non_boolean(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="features.smart_typography"):
+        _load_with_features(tmp_path, '  smart_typography: "yes"\n')
+
+
+def _load_with_features(target: Path, features_body: str) -> SiteConfig:
+    _write_config(target, MINIMAL_CONFIG + "features:\n" + (features_body or "  rss: true\n"))
+    return load_site_config(target)

@@ -36,6 +36,7 @@ from cress.exceptions import TemplateNotFound
 from cress.plugins import PluginRegistry
 from cress.slugify import slugify
 from cress.template_library import install_plugin_registrations
+from cress.typography import smarten
 
 _INLINE_TAG_RE = re.compile(r"<[^>]+>")
 
@@ -98,10 +99,33 @@ class RenderContext:
 
     ``shortcode_names`` comes from the shortcode registry; markdown rendering
     only needs the name set to decide dispatch in ``block_code``.
+    ``smart_typography`` is the ``features.smart_typography`` flag: curly
+    quotes, dashes and ellipses in text (``cress.typography``).
     """
 
     shortcode_names: set[str] = field(default_factory=set)
     pygments_style: str = "default"
+    smart_typography: bool = False
+
+
+# Token kinds that sit inside a line of text. Any other token starts a new
+# block, so a quote at its start opens (see CressRenderer.render_token).
+_INLINE_TOKENS = frozenset(
+    {
+        "text",
+        "emphasis",
+        "strong",
+        "link",
+        "image",
+        "codespan",
+        "linebreak",
+        "softbreak",
+        "inline_html",
+        "strikethrough",
+        "cress_wikilink",
+        "cress_embed",
+    }
+)
 
 
 class CressRenderer(HTMLRenderer):
@@ -110,10 +134,60 @@ class CressRenderer(HTMLRenderer):
     def __init__(self, ctx: RenderContext) -> None:
         super().__init__(escape=False)
         self._ctx = ctx
+        # Smart typography state. ``_before`` is the last character of text
+        # rendered so far in this block; ``_plain`` turns the change off while
+        # a heading's text renders a second time for its anchor;
+        # ``_anchor_text`` holds that plain text.
+        self._before = ""
+        self._plain = False
+        self._anchor_text: str | None = None
+
+    def render_token(self, token: dict[str, Any], state: BlockState) -> str:
+        """Render one token; with smart typography, reset the quote state at each block.
+
+        A heading's children render twice: once with straight characters, for
+        an anchor that matches the source text, and once for the page. So an
+        anchor does not change when a site turns the feature on.
+        """
+        if self._ctx.smart_typography and token["type"] not in _INLINE_TOKENS:
+            self._before = ""
+            if token["type"] == "heading":
+                self._plain = True
+                self._anchor_text = self.render_tokens(token["children"], state)
+                self._plain = False
+                self._before = ""
+        return super().render_token(token, state)
+
+    def _smart(self, text: str) -> str:
+        """Return ``text`` with smart typography if the feature is on; track its last character."""
+        if not self._ctx.smart_typography or self._plain:
+            return text
+        result = smarten(text, self._before)
+        if result:
+            self._before = result[-1]
+        return result
+
+    def text(self, text: str) -> str:
+        return super().text(self._smart(text))
+
+    def codespan(self, text: str) -> str:
+        if text:
+            self._before = text[-1]
+        return super().codespan(text)
+
+    def softbreak(self) -> str:
+        self._before = " "
+        return super().softbreak()
+
+    def linebreak(self) -> str:
+        self._before = " "
+        return super().linebreak()
 
     def heading(self, text: str, level: int, **attrs: Any) -> str:
         del attrs
-        stripped = _INLINE_TAG_RE.sub("", text)
+        source = self._anchor_text if self._anchor_text is not None else text
+        self._anchor_text = None
+        stripped = _INLINE_TAG_RE.sub("", source)
         anchor = slugify(stripped)
         return f'<h{level} id="{anchor}">{text}</h{level}>\n'
 
@@ -139,7 +213,7 @@ class CressRenderer(HTMLRenderer):
         return f"<pre><code>{mistune.escape(code)}</code></pre>\n"
 
     def cress_wikilink(self, target: str, alias: str) -> str:
-        inner = alias if alias else target
+        inner = self._smart(alias if alias else target)
         return (
             f'<a data-cress-wikilink="{mistune.escape(target)}" '
             f'data-cress-alias="{mistune.escape(alias)}">{mistune.escape(inner)}</a>'
@@ -299,7 +373,7 @@ def build_engine(config: SiteConfig, registry: PluginRegistry) -> Engine:
     the previous instance, giving template-filter/global hot-reload for free.
     """
     _ensure_django_setup()
-    install_plugin_registrations(registry)
+    install_plugin_registrations(registry, smart_typography=config.features.smart_typography)
 
     dirs: list[str] = []
     if config.template_dir is not None:

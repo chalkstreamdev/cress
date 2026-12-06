@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-06
+
+### Added
+
+- A new feature flag, `features.smart_typography`, off by default. When it is on, cress changes straight quotes to curly quotes, `---` to an em dash, `--` to an en dash and `...` to an ellipsis in the text of each post. Code spans, code blocks, raw HTML, URLs and shortcodes keep their characters. Heading anchors do not change: cress builds them from the text before the change. The new module `cress.typography` holds the rules.
+- A new template filter, `smart_typography`, for text from front matter, such as titles and summaries. It changes text only while the feature is on, and a plugin filter with the same name replaces it. The default templates now use it on post titles and summaries.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added

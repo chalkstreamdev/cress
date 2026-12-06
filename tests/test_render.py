@@ -148,3 +148,78 @@ def test_callout_fold_marker_is_ignored(ctx: RenderContext) -> None:
     html = render_markdown_text("> [!info]+ Foldable\n> body\n", ctx)
     assert 'class="callout callout-info"' in html
     assert "Foldable" in html
+
+
+# ---------------------------------------------------------------------------
+# Smart typography (features.smart_typography)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def smart_ctx() -> RenderContext:
+    return RenderContext(shortcode_names=set(), pygments_style="default", smart_typography=True)
+
+
+def test_smart_typography_off_by_default_keeps_straight_quotes(ctx: RenderContext) -> None:
+    html = render_markdown_text('"Hi" -- there', ctx)
+    assert "“" not in html and "–" not in html
+
+
+def test_smart_typography_curls_quotes_and_dashes(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('"Hi," said XG\'s CEO --- twice.', smart_ctx)
+    assert "<p>“Hi,” said XG’s CEO — twice.</p>" in html
+
+
+def test_smart_typography_skips_code_spans(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text("XGID `-b----E-C---eE---` here", smart_ctx)
+    assert "<code>-b----E-C---eE---</code>" in html
+
+
+def test_smart_typography_skips_fenced_code(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('```\nsay "hi" -- now\n```\n', smart_ctx)
+    assert "“" not in html and "–" not in html
+
+
+def test_smart_typography_keeps_link_urls(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text("[a--b](https://e.g/a--b)", smart_ctx)
+    assert '<a href="https://e.g/a--b">a–b</a>' in html
+
+
+def test_smart_typography_keeps_inline_html_attributes(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('<span title="a--b">x</span>', smart_ctx)
+    assert 'title="a--b"' in html
+
+
+def test_smart_typography_quotes_around_emphasis(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('"*really*"', smart_ctx)
+    assert "“<em>really</em>”" in html
+
+
+def test_smart_typography_quote_after_code_span_closes(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('"`x`"', smart_ctx)
+    assert "“<code>x</code>”" in html
+
+
+def test_smart_typography_new_paragraph_opens_a_quote(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('One.\n\n"Two"', smart_ctx)
+    assert "<p>“Two”</p>" in html
+
+
+def test_smart_typography_new_line_opens_a_quote(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('line one\n"two"', smart_ctx)
+    assert "“two”" in html
+
+
+def test_smart_typography_keeps_heading_anchor_unchanged(
+    ctx: RenderContext, smart_ctx: RenderContext
+) -> None:
+    source = "## XG's 10--20 range..."
+    plain = render_markdown_text(source, ctx)
+    smart = render_markdown_text(source, smart_ctx)
+    anchor = plain.split('"')[1]
+    assert smart == f'<h2 id="{anchor}">XG’s 10–20 range…</h2>\n'
+
+
+def test_smart_typography_curls_wikilink_alias(smart_ctx: RenderContext) -> None:
+    html = render_markdown_text('[[target|"XG\'s" page]]', smart_ctx)
+    assert ">“XG’s” page</a>" in html
