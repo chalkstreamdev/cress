@@ -417,6 +417,32 @@ def test_extra_stylesheets_item_wrong_type_raises(tmp_path: Path) -> None:
     assert "extra_stylesheets" in str(exc.value)
 
 
+# --- watch: extra paths for `cress serve` ------------------------------------
+
+
+def test_watch_default_empty_tuple(tmp_path: Path) -> None:
+    _write_config(tmp_path, MINIMAL_CONFIG)
+    config = load_site_config(tmp_path)
+    assert config.watch == ()
+
+
+def test_watch_paths_resolve_against_target_in_order(tmp_path: Path) -> None:
+    body = MINIMAL_CONFIG + 'watch:\n  - "vault/pages"\n  - "../shared"\n'
+    _write_config(tmp_path, body)
+    config = load_site_config(tmp_path)
+    assert config.watch == (
+        (tmp_path / "vault/pages").resolve(),
+        (tmp_path / "../shared").resolve(),
+    )
+
+
+@pytest.mark.parametrize("value", ['"vault/pages"', "\n  - 42"])
+def test_watch_wrong_type_raises(tmp_path: Path, value: str) -> None:
+    _write_config(tmp_path, MINIMAL_CONFIG + f"watch: {value}\n")
+    with pytest.raises(ConfigError, match="watch"):
+        load_site_config(tmp_path)
+
+
 # --- index: block (extra-fields spec § 3.1) ---------------------------------
 
 

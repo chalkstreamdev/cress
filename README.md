@@ -126,7 +126,7 @@ vault: /Users/me/Obsidian/Main
 | --- | --- |
 | `cress build` | Renders the vault into `<output_dir>`. Continues past per-post errors (they surface as warnings). |
 | `cress validate` | Parses every post without writing. Exits non-zero on any issue, including an `index.extra` value that JSON cannot carry. `--fix` writes missing slugs. |
-| `cress serve` | Builds once, serves `<output_dir>` on localhost, rebuilds on source changes. `--live-reload` reloads the browser; `--list-drafts` adds drafts to the article index, linked to their unlisted preview URLs. |
+| `cress serve` | Builds once, serves `<output_dir>` on localhost, rebuilds on source changes (add more paths with [`watch:`](#watching-extra-paths-in-cress-serve)). `--live-reload` reloads the browser; `--list-drafts` adds drafts to the article index, linked to their unlisted preview URLs. |
 | `cress publish` | Builds, stages `<output_dir>` in the target repo, commits with the configured prefix, and optionally pushes. |
 | `cress index` | Emits the post list as structured data without building — for host-app integration. `--drafts` includes drafts; `--json` for the envelope. |
 
@@ -260,6 +260,19 @@ index:
   extra:
     - announce
 ```
+
+### Watching extra paths in `cress serve`
+
+`cress serve` watches four roots: `vault_subfolder`, `attachments_subfolder`, `.cress/plugins/`, and `template_dir`. A change outside these roots starts no rebuild. A site plugin can read other vault folders, for example `vault/pages/*.md` for an About or 404 page. List those folders under `watch:`:
+
+```yaml
+watch:
+  - "vault/pages"     # relative to the target repo, like template_dir
+```
+
+cress resolves each path against the target repo. `serve` skips a path that is not a folder. Only `serve` uses `watch:`; `build` and `publish` ignore it.
+
+Do not watch the whole vault. In an Obsidian vault, each edit to an unrelated note would then start a rebuild.
 
 ### Hooking up your build tool's CSS
 

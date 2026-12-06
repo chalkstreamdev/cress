@@ -115,6 +115,11 @@ class SiteConfig:
     # The ``index:`` block. Only ``cress index`` and ``cress validate`` use it;
     # ``build``, ``serve``, and ``publish`` load it and ignore it.
     index: IndexConfig = field(default_factory=IndexConfig)
+    # Extra paths that ``cress serve`` watches for changes, resolved against
+    # ``target`` at load time. Use it for files that a site plugin reads from
+    # outside ``vault_subfolder``, for example ``vault/pages``. ``build`` and
+    # ``publish`` ignore it.
+    watch: tuple[Path, ...] = ()
 
 
 def load_site_config(target: Path, config_path: Path | None = None) -> SiteConfig:
@@ -219,6 +224,13 @@ def load_site_config(target: Path, config_path: Path | None = None) -> SiteConfi
         _as_str(item, f"extra_stylesheets[{idx}]") for idx, item in enumerate(extra_stylesheets_raw)
     )
 
+    watch_raw = raw.get("watch", [])
+    if not isinstance(watch_raw, list):
+        raise ConfigError("watch: must be a list")
+    watch = tuple(
+        (target / _as_str(item, f"watch[{idx}]")).resolve() for idx, item in enumerate(watch_raw)
+    )
+
     return SiteConfig(
         target=target,
         vault_subfolder=vault_subfolder,
@@ -242,6 +254,7 @@ def load_site_config(target: Path, config_path: Path | None = None) -> SiteConfi
         vite_asset_prefix=_as_str(raw.get("vite_asset_prefix", "/"), "vite_asset_prefix"),
         extra_stylesheets=extra_stylesheets,
         index=index_cfg,
+        watch=watch,
     )
 
 

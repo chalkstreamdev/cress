@@ -282,7 +282,10 @@ def serve(
     list_drafts: bool = False,
     json_output: bool = False,
 ) -> None:
-    """Build once, start the HTTP server, watch vault + plugin dirs, rebuild on change."""
+    """Build once, start the HTTP server, watch the source dirs, rebuild on change.
+
+    The watched dirs are listed by :func:`_watch_roots`.
+    """
     result = site.build(drafts_only=drafts_only, no_drafts=no_drafts, list_drafts=list_drafts)
     _emit_build(result, json_output)
 
@@ -332,6 +335,9 @@ def _watch_roots(site: cress) -> list[Path]:
     # templates aren't watched — they don't change during development).
     if site.config.template_dir is not None:
         roots.append(site.config.template_dir)
+    # Extra paths from the ``watch:`` config key, such as vault folders that a
+    # site plugin reads. ``serve`` skips a path that does not exist.
+    roots.extend(site.config.watch)
     return roots
 
 

@@ -194,6 +194,35 @@ def test_watch_roots_omits_template_dir_when_unset(tmp_path: Path) -> None:
     assert None not in roots
 
 
+_CONFIG_WITH_WATCH = _CONFIG_NO_TEMPLATE_DIR + 'watch:\n  - "../vault/pages"\n'
+
+
+def test_watch_roots_includes_configured_watch_paths(tmp_path: Path) -> None:
+    site = _set_up_site(tmp_path, _CONFIG_WITH_WATCH)
+    assert (tmp_path / "vault" / "pages").resolve() in _watch_roots(site)
+
+
+def test_change_in_configured_watch_path_sets_rebuild_trigger(tmp_path: Path) -> None:
+    # A site plugin can read vault folders outside vault_subfolder (for
+    # example vault/pages/*.md for About and 404 pages). `watch:` lets serve
+    # rebuild when those files change.
+    site = _set_up_site(tmp_path, _CONFIG_WITH_WATCH)
+    pages = site.vault / "pages"
+    pages.mkdir()
+    trigger = threading.Event()
+    observer = Observer()
+    for root in _watch_roots(site):
+        if root.is_dir():
+            observer.schedule(_DebouncedRebuilder(trigger), str(root), recursive=True)
+    observer.start()
+    try:
+        (pages / "about.md").write_text("About\n", encoding="utf-8")
+        assert trigger.wait(timeout=5.0)
+    finally:
+        observer.stop()
+        observer.join()
+
+
 def _find_free_port() -> int:
     import socket
 

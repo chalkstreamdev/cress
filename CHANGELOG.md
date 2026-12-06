@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
+### Added
+
+- A new optional config key, `watch:`, lists extra paths for `cress serve` to watch. cress resolves each path against the target repo, the same way as `template_dir`. Use it for folders that a site plugin reads outside `vault_subfolder`, such as `vault/pages`. Before, an edit to such a file started no rebuild and no live reload. `serve` skips a path that is not a folder.
+
 ## [0.5.2] - 2026-12-06
 
 ### Fixed
@@ -114,7 +120,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `template_global`, `hook`, `page`).
 - Manifest-tracked output writer so only cress-owned files are cleaned up.
 
-[Unreleased]: https://github.com/chalkstreamdev/cress/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/chalkstreamdev/cress/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/chalkstreamdev/cress/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/chalkstreamdev/cress/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/chalkstreamdev/cress/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/chalkstreamdev/cress/compare/v0.4.0...v0.5.0
