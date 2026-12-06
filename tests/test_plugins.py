@@ -138,6 +138,28 @@ def test_hot_reload_picks_up_edits(tmp_path: Path) -> None:
     assert r2.shortcodes["x"]("") == "NEW"
 
 
+def test_local_plugin_load_writes_no_bytecode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A .pyc under .cress/plugins/ is a watched-file change for `cress serve`.
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    _write_plugin(
+        tmp_path,
+        "from cress import plugin\n@plugin.shortcode('x')\ndef x(body, **ctx):\n    return 'hi'\n",
+    )
+    discover_plugins(tmp_path, [])
+    assert not (tmp_path / ".cress" / "plugins" / "__pycache__").exists()
+
+
+def test_local_plugin_load_restores_dont_write_bytecode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    _write_plugin(tmp_path, "raise RuntimeError('boom')\n")
+    discover_plugins(tmp_path, [])
+    assert sys.dont_write_bytecode is False
+
+
 def test_local_module_cleanup_from_sys_modules(tmp_path: Path) -> None:
     _write_plugin(
         tmp_path,

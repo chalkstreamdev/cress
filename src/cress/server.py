@@ -18,7 +18,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from watchdog.events import FileSystemEvent, FileSystemEventHandler
+from watchdog.events import (
+    EVENT_TYPE_CLOSED_NO_WRITE,
+    EVENT_TYPE_MODIFIED,
+    EVENT_TYPE_OPENED,
+    FileSystemEvent,
+    FileSystemEventHandler,
+)
 from watchdog.observers import Observer
 
 from cress.build_result import BuildResult
@@ -229,13 +235,40 @@ def _make_handler(
     return _Handler
 
 
+_IGNORED_EVENT_TYPES = frozenset({EVENT_TYPE_OPENED, EVENT_TYPE_CLOSED_NO_WRITE})
+_BYTECODE_SUFFIXES = frozenset({".pyc", ".pyo"})
+
+
+def _is_bytecode_path(path: str) -> bool:
+    """True for a path inside ``__pycache__`` or for a ``.pyc`` / ``.pyo`` file."""
+    p = Path(path)
+    return "__pycache__" in p.parts or p.suffix in _BYTECODE_SUFFIXES
+
+
 class _DebouncedRebuilder(FileSystemEventHandler):
-    """Coalesces watchdog events and triggers a rebuild once per debounce window."""
+    """Coalesces watchdog events and triggers a rebuild once per debounce window.
+
+    Ignores events that a build itself can cause, else every build starts the
+    next one:
+
+    - Python bytecode (``__pycache__/``, ``*.pyc``, ``*.pyo``).
+    - Read-only access (``opened``, ``closed_no_write``) — Linux inotify reports
+      these when a build reads a vault file or a plugin.
+    - Directory ``modified`` events — a change inside a directory also has its
+      own file event.
+    """
 
     def __init__(self, trigger: threading.Event) -> None:
         self._trigger = trigger
 
     def on_any_event(self, event: FileSystemEvent) -> None:
+        if event.event_type in _IGNORED_EVENT_TYPES:
+            return
+        if event.is_directory and event.event_type == EVENT_TYPE_MODIFIED:
+            return
+        paths = [str(p) for p in (event.src_path, event.dest_path) if p]
+        if all(_is_bytecode_path(p) for p in paths):
+            return
         self._trigger.set()
 
 

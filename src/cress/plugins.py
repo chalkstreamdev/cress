@@ -210,6 +210,21 @@ def discover_plugins(target: Path, warnings: list[BuildWarning]) -> PluginRegist
         _clear_pycache(plugin_dir)
         importlib.invalidate_caches()
         build_id = next(_BUILD_COUNTER)
+        _load_local_plugins(plugin_dir, build_id, warnings)
+
+    return _assemble_registry()
+
+
+def _load_local_plugins(plugin_dir: Path, build_id: int, warnings: list[BuildWarning]) -> None:
+    """Exec every ``*.py`` in ``plugin_dir`` as a fresh module, writing no bytecode.
+
+    A new ``.pyc`` under ``.cress/plugins/__pycache__/`` is a file change that
+    ``cress serve`` watches, and the next build deletes it anyway. So the loop
+    sets ``sys.dont_write_bytecode`` and restores the caller's value after.
+    """
+    saved = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
         for py in sorted(plugin_dir.glob("*.py")):
             module_name = f"cress_local_plugins.{build_id}.{py.stem}"
             try:
@@ -229,8 +244,8 @@ def discover_plugins(target: Path, warnings: list[BuildWarning]) -> PluginRegist
                         message=f"failed to load local plugin {py.name!r}: {exc}",
                     )
                 )
-
-    return _assemble_registry()
+    finally:
+        sys.dont_write_bytecode = saved
 
 
 def _clear_pycache(plugin_dir: Path) -> None:

@@ -2,6 +2,7 @@
 
 import contextlib
 import queue
+import sys
 import threading
 import time
 import urllib.error
@@ -11,8 +12,21 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
+from watchdog.events import (
+    DirCreatedEvent,
+    DirModifiedEvent,
+    FileClosedNoWriteEvent,
+    FileCreatedEvent,
+    FileDeletedEvent,
+    FileModifiedEvent,
+    FileMovedEvent,
+    FileOpenedEvent,
+    FileSystemEvent,
+)
+from watchdog.observers import Observer
 
 from cress.server import (
+    _DebouncedRebuilder,
     _emit_routes,
     _emit_serve_url,
     _enumerate_routes,
@@ -89,6 +103,81 @@ def test_reload_bus_broadcasts_to_subscribers() -> None:
         raise AssertionError("expected q1 to receive no further events after unsubscribe")
     except queue.Empty:
         pass
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        FileCreatedEvent("t/.cress/plugins/__pycache__/foo.cpython-314.pyc"),
+        FileModifiedEvent("t/.cress/plugins/__pycache__/foo.cpython-314.pyc"),
+        FileDeletedEvent("t/.cress/plugins/__pycache__/foo.cpython-314.pyc"),
+        DirCreatedEvent("t/.cress/plugins/__pycache__"),
+        DirModifiedEvent("t/.cress/plugins/__pycache__"),
+        DirModifiedEvent("t/.cress/plugins"),
+        FileMovedEvent(
+            "t/.cress/plugins/__pycache__/foo.cpython-314.pyc.123",
+            "t/.cress/plugins/__pycache__/foo.cpython-314.pyc",
+        ),
+        FileCreatedEvent("t/.cress/plugins/foo.pyc"),
+        FileCreatedEvent("t/.cress/plugins/foo.pyo"),
+        FileOpenedEvent("v/Blogs/post.md"),
+        FileClosedNoWriteEvent("v/Blogs/post.md"),
+    ],
+    ids=lambda e: f"{e.event_type}:{e.dest_path or e.src_path}",
+)
+def test_rebuilder_ignores_bytecode_and_read_only_events(event: FileSystemEvent) -> None:
+    trigger = threading.Event()
+    _DebouncedRebuilder(trigger).on_any_event(event)
+    assert not trigger.is_set()
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        FileModifiedEvent("t/.cress/plugins/foo.py"),
+        FileCreatedEvent("v/Blogs/post.md"),
+        FileDeletedEvent("v/Blogs/post.md"),
+        FileModifiedEvent("t/templates/post.html"),
+        FileMovedEvent("v/Blogs/old.md", "v/Blogs/new.md"),
+        FileMovedEvent("t/.cress/plugins/foo.py.tmp", "t/.cress/plugins/foo.py"),
+    ],
+    ids=lambda e: f"{e.event_type}:{e.dest_path or e.src_path}",
+)
+def test_rebuilder_fires_for_source_changes(event: FileSystemEvent) -> None:
+    trigger = threading.Event()
+    _DebouncedRebuilder(trigger).on_any_event(event)
+    assert trigger.is_set()
+
+
+def test_build_with_local_plugin_does_not_retrigger_watcher(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression: each build cleared and rewrote .cress/plugins/__pycache__,
+    # and the watcher saw that as a change, so `cress serve` rebuilt forever.
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    site = _set_up_site(tmp_path, _CONFIG_NO_TEMPLATE_DIR)
+    (site.vault / "Blogs/Demo/a.md").write_text(
+        "---\ntitle: A\nslug: a\ndate: 2026-04-19\n---\nbody\n", encoding="utf-8"
+    )
+    plugins = site.target / ".cress" / "plugins"
+    plugins.mkdir()
+    (plugins / "foo.py").write_text(
+        "from cress import plugin\n@plugin.shortcode('x')\ndef x(body, **ctx):\n    return ''\n",
+        encoding="utf-8",
+    )
+    site.build()
+    trigger = threading.Event()
+    observer = Observer()
+    for root in _watch_roots(site):
+        if root.is_dir():
+            observer.schedule(_DebouncedRebuilder(trigger), str(root), recursive=True)
+    observer.start()
+    try:
+        site.build()
+        assert not trigger.wait(timeout=1.0)
+    finally:
+        observer.stop()
+        observer.join()
 
 
 def test_watch_roots_includes_template_dir_when_configured(tmp_path: Path) -> None:

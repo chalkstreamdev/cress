@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-06
+
+### Fixed
+
+- `cress serve` no longer rebuilds in an endless loop on a site with a local plugin. Each build loaded `.cress/plugins/*.py` and wrote a new `.pyc` into `.cress/plugins/__pycache__/`. The watcher saw that file as a change and started the next build, about every 4 seconds, and `--live-reload` refreshed the browser each time. Two changes fix it:
+  - Local plugins now load with `sys.dont_write_bytecode` set, so a build writes no `.pyc` under `.cress/plugins/`.
+  - The watcher now ignores `__pycache__/`, `*.pyc` and `*.pyo` paths, read-only file access (`opened` and `closed_no_write` events, which Linux reports when a build reads a file), and directory `modified` events.
+
+  The workaround `PYTHONDONTWRITEBYTECODE=1` is no longer necessary.
+
 ## [0.5.1] - 2026-12-06
 
 ### Changed
@@ -104,7 +114,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `template_global`, `hook`, `page`).
 - Manifest-tracked output writer so only cress-owned files are cleaned up.
 
-[Unreleased]: https://github.com/chalkstreamdev/cress/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/chalkstreamdev/cress/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/chalkstreamdev/cress/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/chalkstreamdev/cress/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/chalkstreamdev/cress/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/chalkstreamdev/cress/compare/v0.3.0...v0.4.0
