@@ -176,7 +176,7 @@ def _parse_block_quote_or_callout(block: BlockParser, m: Match[str], state: Bloc
     means callouts work everywhere a quote can appear, including right after a
     list, where mistune hard-codes block_quote as the terminating rule.
     """
-    text, end_pos = block.extract_block_quote(m, state)
+    text, end_pos, lazy_line_starts = block.extract_block_quote(m, state)
     marker = _CALLOUT_MARKER_RE.match(text)
 
     if state.depth() >= block.max_nested_level - 1:
@@ -188,7 +188,9 @@ def _parse_block_quote_or_callout(block: BlockParser, m: Match[str], state: Bloc
     if marker:
         kind = _CALLOUT_ALIASES.get(marker.group("kind").lower(), "info")
         title = (marker.group("title") or "").strip()
-        child = state.child_state(text[marker.end() :])
+        # The body starts after the marker, so lazy line offsets shift by its length.
+        body_lazy = {pos - marker.end() for pos in lazy_line_starts if pos >= marker.end()}
+        child = state.child_state(text[marker.end() :], lazy_line_starts=body_lazy)
         block.parse(child, rules)
         token: dict[str, Any] = {
             "type": "callout",
@@ -196,7 +198,7 @@ def _parse_block_quote_or_callout(block: BlockParser, m: Match[str], state: Bloc
             "children": child.tokens,
         }
     else:
-        child = state.child_state(text)
+        child = state.child_state(text, lazy_line_starts=lazy_line_starts)
         block.parse(child, rules)
         token = {"type": "block_quote", "children": child.tokens}
 

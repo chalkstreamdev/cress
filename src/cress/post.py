@@ -27,6 +27,11 @@ _INLINE_TAG_RE = re.compile(r"(?<!\w)#([A-Za-z][\w-]*)")
 _FENCED_CODE_RE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
 _INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 _ATX_HEADING_RE = re.compile(r"^#{1,6}.*$", re.MULTILINE)
+# Link targets carry URL fragments (``/manual/#import``) that look like inline tags.
+_LINK_TARGET_RE = re.compile(r"\]\([^)\n]*\)")
+_REFERENCE_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:.*$", re.MULTILINE)
+_AUTOLINK_RE = re.compile(r"<[A-Za-z][A-Za-z0-9+.-]*:[^>\s]*>")
+_BARE_URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://\S+")
 _WIKILINK_RE = re.compile(r"!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
 _MD_INLINE_RE = re.compile(r"[*_`]+")
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -357,10 +362,19 @@ def _infer_summary(body_md: str) -> str:
 
 
 def _extract_inline_tags(body_md: str) -> list[str]:
-    """Harvest ``#tag`` tokens from body text, skipping code blocks and ATX headings."""
+    """Harvest ``#tag`` tokens from body text.
+
+    Skips code, ATX headings, wikilinks, and every link target and URL, so a
+    URL fragment such as ``/manual/#import`` is not read as a tag.
+    """
     text = _FENCED_CODE_RE.sub("", body_md)
     text = _INLINE_CODE_RE.sub("", text)
     text = _ATX_HEADING_RE.sub("", text)
+    text = _WIKILINK_RE.sub("", text)
+    text = _LINK_TARGET_RE.sub("]", text)
+    text = _REFERENCE_DEFINITION_RE.sub("", text)
+    text = _AUTOLINK_RE.sub("", text)
+    text = _BARE_URL_RE.sub("", text)
     return [m.group(1) for m in _INLINE_TAG_RE.finditer(text)]
 
 

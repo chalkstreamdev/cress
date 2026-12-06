@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-06
+
+### Changed
+
+- cress now needs `mistune>=3.3.0,<4`, and the lock file holds mistune 3.4.0. Block quotes and callouts now pass mistune's lazy continuation lines to the quote body. So `> foo` followed by an unquoted `===` line stays one paragraph, as CommonMark requires, and does not become a heading.
+
+### Fixed
+
+- `cress build` no longer fails with `ValueError: too many values to unpack` on a post with a block quote or a callout. The range `mistune>=3.2.0` let an install without the lock file, such as `uv tool install`, take mistune 3.3 or later, which returns three values from `extract_block_quote`.
+- A URL fragment no longer becomes an inline tag. Before, `[the manual](https://example.com/manual/#import)` gave the post the tag `import`. The tag scan now skips Markdown link targets, reference definitions, autolinks, bare URLs and wikilinks, so `[[#Heading]]` does not make a tag either.
+- A rebuild now removes every empty folder above a stale file, not only its direct parent. Before, a build with `--no-drafts` after a build with drafts left an empty `_drafts/` folder in the output.
+
 ## [0.5.0] - 2026-11-16
 
 ### Added
@@ -92,7 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `template_global`, `hook`, `page`).
 - Manifest-tracked output writer so only cress-owned files are cleaned up.
 
-[Unreleased]: https://github.com/chalkstreamdev/cress/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/chalkstreamdev/cress/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/chalkstreamdev/cress/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/chalkstreamdev/cress/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/chalkstreamdev/cress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/chalkstreamdev/cress/compare/v0.2.0...v0.3.0

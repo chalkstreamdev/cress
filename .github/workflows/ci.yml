@@ -26,3 +26,19 @@ jobs:
 
       - name: Lint
         run: uv run ruff check .
+
+  # Installs ignore uv.lock (the README's `uv tool install`), so test the
+  # newest dependencies that pyproject.toml allows as well as the locked ones.
+  latest-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync the newest allowed dependencies
+        run: uv sync --upgrade
+
+      - name: Tests
+        run: uv run pytest

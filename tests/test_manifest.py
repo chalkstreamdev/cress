@@ -96,3 +96,23 @@ def test_binary_content_written_as_bytes(tmp_path: Path) -> None:
     data = b"\x00\x01\x02binary"
     write_outputs([_output("bin/file.bin", data)], tmp_path, old_manifest=None)
     assert (tmp_path / "bin" / "file.bin").read_bytes() == data
+
+
+def test_stale_file_two_levels_deep_prunes_every_empty_ancestor(tmp_path: Path) -> None:
+    m1 = write_outputs(
+        [_output("_drafts/abc-slug/index.html", "D"), _output("index.html", "x")],
+        tmp_path,
+        old_manifest=None,
+    )
+    write_outputs([_output("index.html", "x")], tmp_path, old_manifest=m1)
+    assert not (tmp_path / "_drafts").exists()
+
+
+def test_ancestor_with_live_sibling_is_not_pruned(tmp_path: Path) -> None:
+    m1 = write_outputs(
+        [_output("posts/old/index.html", "A"), _output("posts/new/index.html", "B")],
+        tmp_path,
+        old_manifest=None,
+    )
+    write_outputs([_output("posts/new/index.html", "B")], tmp_path, old_manifest=m1)
+    assert (tmp_path / "posts" / "new" / "index.html").exists()

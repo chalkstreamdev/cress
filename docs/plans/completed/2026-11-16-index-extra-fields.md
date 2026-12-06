@@ -1,17 +1,17 @@
 # Implementation Plan: Extra frontmatter fields in `cress index`
 
 - **Date:** 2026-11-16
-- **Status:** Built — every task done 2026-11-16. cress has no deploy step: BackgammonDB's editable install sees the working tree now, after a Vite restart. Next: Nick reviews and commits, then `/complete-task`.
+- **Status:** Complete — shipped in cress v0.5.0 on 2026-11-16. BackgammonDB's editable install sees it after a Vite restart.
 - **Scope:** The `index.extra` config list, the `extra` map on every `cress index` record, the value converter, the `unsupported_extra_value` warning in `cress index`, and the same check in `cress validate`. The plan does not cover templates, the human-readable listing, or any consumer-side code.
-- **Depends on:** Nothing — the `cress index` command that this plan extends shipped with [`completed/2026-08-18-index-subcommand.md`](completed/2026-08-18-index-subcommand.md)
+- **Depends on:** Nothing — the `cress index` command that this plan extends shipped with [`2026-08-18-index-subcommand.md`](2026-08-18-index-subcommand.md)
 - **Blocks:**
-  - [`../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md`](../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md) — its Task 4 (the browser check) and its deploy need this change in this repo's Windows venv
+  - [`../../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md`](../../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md) — its Task 4 (the browser check) and its deploy need this change in this repo's Windows venv
 - **Reviews:** None — the unit tests and the CLI tests verify the config key, the record shape, the warnings, and the `validate` failure on the day. Nothing in this plan is a threshold, a heuristic, or a rate.
 - **Related:**
-  - [`../specs/2026-11-16-index-extra-fields.md`](../specs/2026-11-16-index-extra-fields.md) — the spec this plan executes: the config key (§ 3.1), the record (§ 3.2), the conversion table and the warning (§ 3.3), the `validate` check (§ 3.4), and Decisions 1 to 9
-  - [`../specs/2026-08-18-index-subcommand.md`](../specs/2026-08-18-index-subcommand.md) — the `cress index` record and the `{version, ok, result, warnings, errors}` envelope that this plan extends
-  - [`../../README.md`](../../README.md) — § Machine-readable post index and § Configuration
-  - [`../../CHANGELOG.md`](../../CHANGELOG.md) — the `[Unreleased]` section
+  - [`../../specs/2026-11-16-index-extra-fields.md`](../../specs/2026-11-16-index-extra-fields.md) — the spec this plan executes: the config key (§ 3.1), the record (§ 3.2), the conversion table and the warning (§ 3.3), the `validate` check (§ 3.4), and Decisions 1 to 9
+  - [`../../specs/2026-08-18-index-subcommand.md`](../../specs/2026-08-18-index-subcommand.md) — the `cress index` record and the `{version, ok, result, warnings, errors}` envelope that this plan extends
+  - [`../../../README.md`](../../../README.md) — § Machine-readable post index and § Configuration
+  - [`../../../CHANGELOG.md`](../../../CHANGELOG.md) — the `[Unreleased]` section
 
 ## Edit Summary
 
@@ -20,6 +20,7 @@
 | 2026-11-16 | Plan created | Four code tasks (the config block, the pure converter, the `extra` field on index records, the `validate` check) and the documentation. `cli.index` does not change. |
 | 2026-11-16 | 4 fixes, 0 skips | Critique. A value nested too deeply for the recursive converter is unsupported, so `RecursionError` cannot crash the index. The Step 2 runs leave out `-x`, so every new test shows its failure reason. The docs task covers README § Post frontmatter, the § Commands row for `validate`, and the `_run_validate` docstring. The `validate` drafts test asserts the issue type. |
 | 2026-11-16 | Built | Tasks 1 to 5 done. The suite passes (504 tests, up from 432), and mypy and ruff are clean. Task 3 splits the included-draft check into its own test, and its Step 2 filter adds `unsupported or anchor`. |
+| 2026-11-16 | Plan complete | Two small deviations in Task 3 (one test split in two, a wider Step 2 filter). Task 5 also recorded the build in the BackgammonDB plan. Shipped in v0.5.0. |
 
 The spec settles what reaches the output. This plan settles where the code goes. Most of the parts exist. `Post.frontmatter_raw` holds the whole frontmatter mapping, so the change needs no new parse step. `build_post_index` already loops over the emitted posts after the draft filter, and `missing_hero_image` warns from that loop. `BuildWarning` and `_json_envelope` carry the new warning with no change. `_run_validate` already collects issues and fails on every type that is not in `_SOFT_VALIDATE_TYPES`.
 
@@ -286,8 +287,8 @@ In `tests/test_cli.py`, add a constant `_INDEX_EXTRA = "index:\n  extra:\n    - 
 - `CHANGELOG.md` — under `## [Unreleased]`, add `### Added` with one entry: the `index.extra` config list, the `extra` map on every `cress index` record, the `unsupported_extra_value` warning, and the `cress validate` check. Say that the envelope version does not change.
 - `src/cress/index.py` module docstring — Task 2 updates it. No further change.
 - `docs/plugins.md` — no change. `cress index` still fires no hooks.
-- [`../specs/2026-11-16-index-extra-fields.md`](../specs/2026-11-16-index-extra-fields.md) — no change while the warning text matches § 3.3. If execution changes the message form, update the § 3.3 example and add an Edit Summary row. `/complete-task` sets the spec's `Status` and the `Plans` bullet.
-- [`../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md`](../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md) — when Task 4 here is done, edit that plan's `Depends on` bullet for this plan to say that the cress change is in the working tree, so its Task 4 can start. Ask Nick to restart Vite first: the Vite plugin runs cress at `buildStart` only.
+- [`../../specs/2026-11-16-index-extra-fields.md`](../../specs/2026-11-16-index-extra-fields.md) — no change while the warning text matches § 3.3. If execution changes the message form, update the § 3.3 example and add an Edit Summary row. `/complete-task` sets the spec's `Status` and the `Plans` bullet.
+- [`../../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md`](../../../../backgammondb/docs/plans/2026-11-16-blog-post-announcements.md) — when Task 4 here is done, edit that plan's `Depends on` bullet for this plan to say that the cress change is in the working tree, so its Task 4 can start. Ask Nick to restart Vite first: the Vite plugin runs cress at `buildStart` only.
 
 **Success criteria:** each doc above reads true against the code. `README.md` has no `**Date:**` line, so there is no date to bump.
 
@@ -302,3 +303,12 @@ In `tests/test_cli.py`, add a constant `_INDEX_EXTRA = "index:\n  extra:\n    - 
 - **[minor] The Step 2 runs stopped at the first failure** — With `-x`, Task 3's run stopped inside `tests/test_index.py` and never showed the `tests/test_cli.py` failures that it claims. The four Step 2 commands now leave out `-x`, and the Tooling paragraph says why. Task 2's run covers the whole module, so it also shows that the rest of `tests/test_index.py` passes.
 - **[minor] The docs task missed three places** — README § Post frontmatter said nothing about custom keys, the § Commands row for `validate` did not name the new check, and the `_run_validate` docstring did not change. Task 5 now covers the two README places, and Task 4 updates the docstring.
 - **[minor] The `validate` drafts test asserted only the exit code** — A fixture mistake, such as a missing `slug:`, also exits 1. The test now asserts `unsupported_extra_value` in stdout too.
+
+### 2026-11-16 — Plan complete
+
+- Tasks 1, 2, and 4 ran as written.
+- Task 3 split `test_extra_warning_skips_excluded_draft` into two tests with one assertion each. The second test is `test_extra_warning_covers_included_draft`. The first test passes before the change, and that is correct.
+- Task 3's Step 2 filter missed three CLI tests whose names do not contain `extra`. The command adds `unsupported or anchor`.
+- Task 5 also updated the BackgammonDB plan's `Status` line, its Task 4 `Status` line, and its Edit Summary. A real `cress index --json` run in BackgammonDB gave `extra: {"announce": null}` on all 16 live posts with no warnings, and `cress validate` reported 0 issues.
+- The code shipped in cress v0.5.0, together with a fix for the `broken_wikilink` check in `cress validate`. That fix is outside this plan.
+- The move to `completed/` added one `../` to each relative link in this plan.

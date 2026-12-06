@@ -550,3 +550,56 @@ But #real counts.
     post = parse_post(path, site_config)
     assert "real" in post.tags
     assert "Heading" not in post.tags
+
+
+@pytest.mark.parametrize(
+    ("label", "body"),
+    [
+        ("inline link", "Read [the manual](https://example.com/manual/#import)."),
+        ("relative link", "Read [the manual](/manual/#import)."),
+        ("link with title", 'Read [the manual](/manual/#import "Manual").'),
+        ("image", "![chart](/img/chart.png#import)"),
+        (
+            "reference definition",
+            "Read [the manual][m].\n\n[m]: https://example.com/manual/#import",
+        ),
+        ("autolink", "See <https://example.com/manual/#import>."),
+        ("bare url", "See https://example.com/manual/#import for more."),
+        ("bare url with query", "See https://example.com/?a=1#import for more."),
+        ("same-page wikilink", "See [[#import]] below."),
+        ("wikilink alias", "See [[Manual|#import]]."),
+    ],
+)
+def test_url_fragment_is_not_an_inline_tag(
+    tmp_path: Path, site_config: SiteConfig, label: str, body: str
+) -> None:
+    del label
+    path = _write_post(
+        tmp_path,
+        "fragment.md",
+        f"""\
+---
+title: "T"
+date: 2026-04-19
+---
+{body}
+""",
+    )
+    post = parse_post(path, site_config)
+    assert "import" not in post.tags
+
+
+def test_inline_tag_after_link_still_counts(tmp_path: Path, site_config: SiteConfig) -> None:
+    path = _write_post(
+        tmp_path,
+        "tag-after-link.md",
+        """\
+---
+title: "T"
+date: 2026-04-19
+---
+Read [the manual](/manual/#import) and https://example.com/#x, then #realtag.
+""",
+    )
+    post = parse_post(path, site_config)
+    assert post.tags == ["realtag"]

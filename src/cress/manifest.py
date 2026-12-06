@@ -100,16 +100,25 @@ def write_outputs(
             path = output_dir / rel
             if path.is_file():
                 path.unlink()
-        _prune_empty_dirs(output_dir, {path_to_walk(output_dir / rel) for rel in old_files})
+        _prune_empty_dirs(
+            output_dir,
+            {d for rel in old_files for d in _ancestor_dirs(output_dir, output_dir / rel)},
+        )
 
     manifest = Manifest(version=MANIFEST_VERSION, files=sorted(new_files))
     _save_manifest(manifest, output_dir)
     return manifest
 
 
-def path_to_walk(path: Path) -> Path:
-    """Internal: parents of a file are candidates for empty-dir pruning."""
-    return path.parent
+def _ancestor_dirs(output_dir: Path, path: Path) -> list[Path]:
+    """Return every folder between ``path`` and ``output_dir``, deepest first.
+
+    ``output_dir`` itself is not included. Each one is a candidate for
+    empty-folder pruning, so a stale ``_drafts/x/index.html`` can take
+    ``_drafts/`` with it.
+    """
+    relative = path.relative_to(output_dir)
+    return [output_dir / parent for parent in relative.parents if parent != Path(".")]
 
 
 def _prune_empty_dirs(output_dir: Path, candidate_dirs: set[Path]) -> None:

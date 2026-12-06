@@ -133,6 +133,17 @@ def test_plain_blockquote_is_not_a_callout(ctx: RenderContext) -> None:
     assert "<blockquote>" in html
 
 
+def test_blockquote_lazy_continuation_line_is_not_a_setext_heading(ctx: RenderContext) -> None:
+    # CommonMark: "===" is a lazy line of the quoted paragraph, not a heading underline.
+    html = render_markdown_text("> foo\n===\n", ctx)
+    assert "<p>foo\n===</p>" in html
+
+
+def test_callout_lazy_continuation_line_is_not_a_setext_heading(ctx: RenderContext) -> None:
+    html = render_markdown_text("> [!note] Title\n> foo\n===\n", ctx)
+    assert "<p>foo\n===</p>" in html
+
+
 def test_callout_fold_marker_is_ignored(ctx: RenderContext) -> None:
     html = render_markdown_text("> [!info]+ Foldable\n> body\n", ctx)
     assert 'class="callout callout-info"' in html

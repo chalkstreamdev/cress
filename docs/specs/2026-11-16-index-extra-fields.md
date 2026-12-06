@@ -1,10 +1,10 @@
 # Spec: Extra frontmatter fields in `cress index`
 
 - **Date:** 2026-11-16
-- **Status:** Planned
+- **Status:** Implemented — shipped in cress v0.5.0
 - **Type:** Spec (what & why)
 - **Plans:**
-  - [`../plans/2026-11-16-index-extra-fields.md`](../plans/2026-11-16-index-extra-fields.md) — active
+  - [`../plans/completed/2026-11-16-index-extra-fields.md`](../plans/completed/2026-11-16-index-extra-fields.md) — complete 2026-11-16
 - **Scope:** A site config lists frontmatter field names, and `cress index` adds those fields to every record under one key, `extra`. The spec covers the config key, the record shape, how values become JSON, the warnings, the `validate` check, and the envelope version. It does not cover templates, the human-readable listing, type checks on values, or any consumer-side code.
 - **Depends on:**
   - [`2026-08-18-index-subcommand.md`](2026-08-18-index-subcommand.md) — the `cress index` command, its record, and the `{version, ok, result, warnings, errors}` envelope that this spec extends
@@ -25,6 +25,7 @@
 | 2026-11-16 | 6 fixes, 0 skips | Critique. A value that contains itself is unsupported, so a self-referring YAML anchor cannot crash the index. The `validate` check runs before the slug checks. `cress index` warns only for emitted records. Key sorting applies at every depth. Non-string map keys and tuples stay unsupported, with the reasons in § 5. A § 3.6 row names the right keys. |
 | 2026-11-16 | Plan written | Implementation plan linked: 2026-11-16-index-extra-fields.md |
 | 2026-11-16 | 1 fix | Plan critique. A value nested too deeply for the converter is unsupported, so `RecursionError` cannot crash the index. § 2 records the probe, and § 3.3 lists the case. |
+| 2026-11-16 | Plan complete | 2026-11-16-index-extra-fields.md completed |
 
 ---
 
